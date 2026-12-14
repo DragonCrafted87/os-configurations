@@ -1,0 +1,11 @@
+[Unit]
+Description=Sweep leftover xdg-desktop-portal requests
+
+[Timer]
+OnStartupSec=1min
+OnUnitActiveSec=30min
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
