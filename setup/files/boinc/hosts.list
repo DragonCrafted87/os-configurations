@@ -9,8 +9,11 @@ runewyrm
 forgewyrm
 
 # htpcs
-grotto-wyrm
 hearthwyrm
+
+# retired-host: grotto-wyrm
+# Closet HTPC. Hardware is failing. Not a BOINC option.
+# A role run on that machine adds the name back under # htpcs.
 
 # servers
 brood-drake
