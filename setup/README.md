@@ -163,7 +163,7 @@ Edit `roles.conf` to change the module lists. `[common]` runs for
 | Role          | Extra modules                                                                                                   |
 | ------------- | --------------------------------------------------------------------------------------------------------------- |
 | `workstation` | Hyprland, desktop apps, Brave, Grok Bot, VS Code, LibreOffice, CUPS, Steam, MakeMKV, KDE Connect, BOINC Manager |
-| `htpc`        | Hyprland, desktop apps, Brave, k3s, BOINC client. Couch build-out: `../../docs/htpc-role.md`                    |
+| `htpc`        | Hyprland, desktop apps, Brave. No k3s and no BOINC. Couch build-out: `../../docs/htpc-role.md`                  |
 | `server`      | CLI baseline, k3s, BOINC client; no GUI session                                                                 |
 | `haos`        | SSH keys and the short hostname on a Home Assistant OS appliance                                                |
 
@@ -599,8 +599,9 @@ Current `global_preferences` overrides:
 | ------------- | ---------------- | ------- | --------- | -------------------- | ---------- | ------------- | ---------------- |
 | `workstation` | yes              | 35%     | 50%       | 20%                  | 3 min      | 40% / 25%     | no               |
 | `laptop`      | yes              | 30%     | 50%       | 20%                  | 3 min      | 30% / 15%     | no               |
-| `htpc`        | yes              | 60%     | 80%       | 35%                  | 3 min      | 40% / 20%     | no               |
 | `server`      | yes              | 80%     | 100%      | 30%                  | 0          | 40% / 30%     | yes              |
+
+The htpc role does not install BOINC. `files/boinc/prefs/htpc.xml` remains for a manual `install-boinc.sh`.
 
 None of the roles run on battery. Edit the XML under `files/boinc/prefs/`
 and re-run `install-boinc.sh` or `boinc-config`.
