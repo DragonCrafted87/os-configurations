@@ -41,6 +41,14 @@ if grep -qx 'install-ntfy-subscribe' <<<"$htpc_list"; then
     printf 'htpc subscribed to ntfy\n' >&2
     exit 1
 fi
+if grep -qx 'install-k3s' <<<"$htpc_list"; then
+    printf 'htpc still installs k3s\n' >&2
+    exit 1
+fi
+if grep -qx 'install-boinc' <<<"$htpc_list"; then
+    printf 'htpc still installs BOINC\n' >&2
+    exit 1
+fi
 
 printf 'haos role list ok\n'
 
