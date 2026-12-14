@@ -1,0 +1,6 @@
+[Unit]
+Description=Close xdg-desktop-portal requests whose clients have exited
+
+[Service]
+Type=oneshot
+ExecStart=%h/bin/portal-inhibit-gc.sh
