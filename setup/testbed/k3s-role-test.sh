@@ -63,7 +63,7 @@ case "$*" in
     "is-active --quiet k3s-agent")
         [[ -f ${SYSROOT}/active-agent ]]
         ;;
-    "is-enabled --quiet keepalived" | "is-enabled --quiet htpc-cordon.timer")
+    "is-enabled --quiet k3s-vip" | "is-enabled --quiet htpc-cordon.timer")
         exit 1
         ;;
     *)
@@ -160,6 +160,26 @@ grep -q 'subrole-nfs-server' "${work}/sys-roost-drake/etc/rancher/k3s/config.yam
 [[ -L "${work}/sys-roost-drake/usr/local/bin/kubectl" ]] || fail "missing kubectl symlink"
 [[ -L "${work}/sys-roost-drake/usr/local/bin/crictl" ]] || fail "missing crictl symlink"
 [[ -L "${work}/sys-roost-drake/usr/local/bin/ctr" ]] || fail "missing ctr symlink"
+printf '%s\n' "$out" | grep -q 'enable k3s-vip' || fail "did not enable k3s-vip"
+printf '%s\n' "$out" | grep -q 'enable keepalived' && fail "enabled the distro keepalived unit"
+cmp -s "${work}/sys-roost-drake/usr/local/sbin/k3s-wait-host-addr" \
+    "${repo}/setup/files/k3s/k3s-wait-host-addr.sh" \
+    || fail "wait script was not installed"
+grep -q 'ExecStartPre=/usr/local/sbin/k3s-wait-host-addr' \
+    "${work}/sys-roost-drake/etc/systemd/system/k3s-vip.service" \
+    || fail "k3s-vip does not wait for the host address"
+grep -q 'K3S_VIP=192.168.0.52' \
+    "${work}/sys-roost-drake/etc/rancher/k3s/host-addr.env" \
+    || fail "host-addr env missed the VIP"
+grep -q 'K3S_VIP_IFACE=eth0' \
+    "${work}/sys-roost-drake/etc/rancher/k3s/host-addr.env" \
+    || fail "host-addr env missed the interface"
+grep -q 'ExecStartPre=/usr/local/sbin/k3s-wait-host-addr' \
+    "${work}/sys-roost-drake/etc/systemd/system/k3s.service.d/host-addr.conf" \
+    || fail "k3s does not wait for the host address"
+grep -q 'promote_secondaries = 1' \
+    "${work}/sys-roost-drake/etc/sysctl.d/k3s-promote-secondaries.conf" \
+    || fail "missing promote_secondaries"
 printf '%s\n' "$out" | grep -q 'remove kubernetes-client' || fail "did not remove kubernetes-client"
 grep -q 'remove -y kubernetes-client' "${work}/sys-roost-drake.log" || fail "dnf did not remove kubernetes-client"
 mkdir -p "${work}/sys-roost-drake/var/lib/rancher/k3s/server/db/etcd"
@@ -186,6 +206,8 @@ grep -q 'purpose=workstation:NoSchedule' "${work}/sys-runewyrm/etc/rancher/k3s/c
     || fail "workstation missed its taint"
 grep -q 'subrole-gaming=true' "${work}/sys-runewyrm/etc/rancher/k3s/config.yaml" \
     || fail "workstation missed the gaming label"
+[[ ! -e "${work}/sys-runewyrm/etc/systemd/system/k3s-vip.service" ]] \
+    || fail "agent installed keepalived"
 touch "${work}/sys-runewyrm/active-agent"
 : >"${work}/sys-runewyrm.install"
 out="$(run_module runewyrm workstation gaming 2>&1)" || fail "second agent failed: ${out}"
