@@ -335,9 +335,51 @@ install_keepalived() {
         printf '    }\n'
         printf '}\n'
     } | write_root_file "$dest" 600
-    if ! systemctl is-enabled --quiet keepalived 2>/dev/null; then
-        log "enable keepalived"
-        as_root systemctl enable keepalived
+
+    # The distro keepalived unit cannot be enabled on OpenMandriva.
+    # k3s-vip.service is the one that runs. It waits for the host
+    # address so the VIP cannot become the address Flannel binds.
+    as_root mkdir -p \
+        "$(syspath /usr/local/sbin)" \
+        "$(syspath /etc/sysctl.d)" \
+        "$(syspath /etc/systemd/system/k3s.service.d)"
+    as_root install -m 0755 "${SETUP_DIR}/files/k3s/k3s-wait-host-addr.sh" \
+        "$(syspath /usr/local/sbin/k3s-wait-host-addr)"
+    printf 'K3S_VIP=%s\nK3S_VIP_IFACE=%s\n' "$K3S_VIP" "$iface" \
+        | write_root_file "$(syspath /etc/rancher/k3s/host-addr.env)" 644
+    as_root install -m 0644 \
+        "${SETUP_DIR}/files/k3s/k3s-promote-secondaries.conf" \
+        "$(syspath /etc/sysctl.d/k3s-promote-secondaries.conf)"
+    if [[ -z "${K3S_SYSROOT:-}" ]]; then
+        as_root sysctl -w net.ipv4.conf.all.promote_secondaries=1 >/dev/null
+    fi
+    {
+        printf '%s\n' '[Service]'
+        printf '%s\n' 'EnvironmentFile=/etc/rancher/k3s/host-addr.env'
+        printf '%s\n' 'ExecStartPre=/usr/local/sbin/k3s-wait-host-addr'
+    } | write_root_file \
+        "$(syspath /etc/systemd/system/k3s.service.d/host-addr.conf)" 644
+    {
+        printf '%s\n' '[Unit]'
+        printf '%s\n' 'Description=Keepalived VRRP for the k3s registration address'
+        printf '%s\n' 'After=network-online.target'
+        printf '%s\n' 'Wants=network-online.target'
+        printf '%s\n' ''
+        printf '%s\n' '[Service]'
+        printf '%s\n' 'Type=simple'
+        printf '%s\n' 'EnvironmentFile=/etc/rancher/k3s/host-addr.env'
+        printf '%s\n' 'ExecStartPre=/usr/local/sbin/k3s-wait-host-addr'
+        printf '%s\n' 'ExecStart=/usr/sbin/keepalived -n -P'
+        printf '%s\n' 'Restart=on-failure'
+        printf '%s\n' 'RestartSec=2'
+        printf '%s\n' ''
+        printf '%s\n' '[Install]'
+        printf '%s\n' 'WantedBy=multi-user.target'
+    } | write_root_file "$(syspath /etc/systemd/system/k3s-vip.service)" 644
+    as_root systemctl daemon-reload || true
+    if ! systemctl is-enabled --quiet k3s-vip 2>/dev/null; then
+        log "enable k3s-vip"
+        as_root systemctl enable k3s-vip
     fi
 }
 
