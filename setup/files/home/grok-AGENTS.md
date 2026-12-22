@@ -3,7 +3,7 @@
 ## forgeledger tasks
 
 Scott's tasks live in forgeledger at
-https://forgeledger.stealthdragonland.net (imported from Vikunja).
+<https://forgeledger.stealthdragonland.net> (imported from Vikunja).
 
 - Link a task as `[title](https://forgeledger.stealthdragonland.net/items/<id>)`,
   where `<id>` is the number in its key (FL-2615 is item 2615). An old
@@ -21,10 +21,6 @@ https://forgeledger.stealthdragonland.net (imported from Vikunja).
 - Only mark tasks you finished in this session. Do not create or edit
   other tasks unless Scott asks.
 - Never print or copy the token.
-
-Vikunja at tasks.stealthdragonland.net stays up read-only until Scott
-says to retire it. Do not write to Vikunja, and do not delete anything
-in either tool.
 
 ## Watched sessions
 
