@@ -148,6 +148,21 @@ enable_source_session_units() {
 # /usr/local/share/X11/xkb. The xkeyboard-config files stay in
 # /usr/share/X11/xkb; without this link Hyprland aborts in
 # CKeybindManager::updateXKBTranslationState.
+# xdg-desktop-portal loads *.portal only from its own prefix (/usr/share).
+# The Hyprland backend RPM installs hyprland.portal under ${PREFIX}, so
+# ScreenCast stays missing and Discord never opens the share picker.
+ensure_portal_descriptor() {
+    local src="${PREFIX}/share/xdg-desktop-portal/portals/hyprland.portal"
+    local dest="/usr/share/xdg-desktop-portal/portals/hyprland.portal"
+    [[ -f "$src" ]] || return 0
+    if [[ -L "$dest" ]] && [[ "$(readlink "$dest")" == "$src" ]]; then
+        return 0
+    fi
+    log "link ${src} -> ${dest}"
+    [[ "${DOTFILES_DRY_RUN:-0}" == "1" ]] && return 0
+    sudo ln -sfn "$src" "$dest"
+}
+
 ensure_xkb_data() {
     local dest="${PREFIX}/share/X11/xkb" src="/usr/share/X11/xkb"
     [[ -d "$src" ]] || die "missing ${src}"
@@ -173,12 +188,14 @@ install_source_rpms() {
     if [[ "${DOTFILES_DRY_RUN:-0}" == "1" ]]; then
         log "dnf install -y ${HYPRLAND_TOP_LEVEL[*]}"
         ensure_xkb_data
+        ensure_portal_descriptor
         exit 0
     fi
     install_homelab_rpms "${HYPRLAND_TOP_LEVEL[@]}"
     relocate_prefix_user_units
     remove_cutover_leftovers
     ensure_xkb_data
+    ensure_portal_descriptor
     enable_source_session_units
 }
 
@@ -187,6 +204,7 @@ skip_if_distro_hyprland
 if version="$(installed_homelab_version)" && [[ "$version" == "$HYPRLAND_SOURCE_VERSION" ]]; then
     log "Hyprland ${version} prefix already current at ${PREFIX}"
     ensure_xkb_data
+    ensure_portal_descriptor
     relocate_prefix_user_units
     remove_cutover_leftovers
     enable_source_session_units

@@ -420,7 +420,10 @@ hyprdesk is the start menu and volume OSD. `hyprdesk.service` starts
 it after `hyprland-session.service`. Super+Space runs
 `/usr/local/bin/hyprdesk --toggle`. The xkb data link
 `/usr/local/share/X11/xkb` stays a role step. It points at the distro
-`/usr/share/X11/xkb`.
+`/usr/share/X11/xkb`. The Hyprland portal descriptor is linked from
+`/usr/local/share/xdg-desktop-portal/portals/hyprland.portal` to
+`/usr/share/xdg-desktop-portal/portals/hyprland.portal`, because
+xdg-desktop-portal loads `*.portal` only from `/usr/share`.
 
 ```bash
 ~/machine-setup/setup/modules/desktop/install-hyprland-source.sh
