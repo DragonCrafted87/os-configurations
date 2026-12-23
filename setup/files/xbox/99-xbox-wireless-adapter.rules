@@ -1,0 +1,5 @@
+# xone enables autosuspend from its probe. Wake-on-wireless does not
+# cross the hub chain in front of this adapter, so a suspended dongle
+# never hears a paired pad. The bind rule runs after that probe.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="045e", ATTR{idProduct}=="02e6|02fe|02f9|091e", ATTR{power/control}="on"
+ACTION=="bind", SUBSYSTEM=="usb", DRIVER=="xone-dongle", RUN+="/bin/sh -c 'echo on > /sys%p/../power/control'"
