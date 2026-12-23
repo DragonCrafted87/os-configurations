@@ -14,6 +14,9 @@ Wired USB often already works with in-tree `xpad`. The **dongle does not**.
 
 1. Unplug Xbox devices before the first install, then reboot after DKMS builds.
 1. Plug the adapter into a USB-A port on the machine (avoid cheap hubs).
+   The role installs `99-xbox-wireless-adapter.rules`, which keeps the
+   adapter out of USB autosuspend. A suspended dongle on this hub chain
+   does not wake when the pad connects.
 1. Hold the button on the dongle until its LED blinks.
 1. Hold the pair button on the Elite until the Xbox button blinks.
 1. Both LEDs go solid when paired.

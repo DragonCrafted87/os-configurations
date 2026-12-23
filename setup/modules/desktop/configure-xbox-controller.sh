@@ -97,6 +97,19 @@ install_helper() {
     run sudo install -m 0755 "$src" /usr/local/bin/xbox-controller
 }
 
+install_autosuspend_rule() {
+    local src="${SETUP_FILES_DIR}/xbox/99-xbox-wireless-adapter.rules"
+    local dest="/etc/udev/rules.d/99-xbox-wireless-adapter.rules"
+    [[ -f "$src" ]] || die "missing ${src}"
+    if [[ -f "$dest" ]] && cmp -s "$src" "$dest"; then
+        return 0
+    fi
+    log "udev ${dest}"
+    run sudo install -m 0644 "$src" "$dest"
+    run sudo udevadm control --reload-rules
+    run sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=045e || true
+}
+
 install_xone() {
     ensure_dir "$(dirname "$XONE_DIR")"
     ensure_repo "$XONE_URL" "$XONE_DIR"
@@ -140,5 +153,6 @@ ensure_input_groups
 install_xone
 install_xpadneo
 install_helper
+install_autosuspend_rule
 
 log "Xbox helper: xbox-controller status   (xpadneo has no desktop file; it is a kernel module)"

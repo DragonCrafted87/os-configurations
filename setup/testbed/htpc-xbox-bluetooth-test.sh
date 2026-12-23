@@ -33,6 +33,11 @@ grep -qx configure-xbox-controller <<<"$gaming" || fail "gaming does not run con
 grep -q 'set_ini_key "$main_conf" General Privacy device' "$bluetooth" \
     || fail "bluetooth login does not set Privacy=device"
 grep -q 'configure-xbox-bluetooth.sh' "$dongle" || fail "dongle module does not call the bluetooth module"
+grep -q '99-xbox-wireless-adapter.rules' "$dongle" || fail "dongle module does not install the autosuspend rule"
+rule="${HERE}/../files/xbox/99-xbox-wireless-adapter.rules"
+grep -q 'ATTR{idProduct}=="02e6|02fe|02f9|091e"' "$rule" || fail "autosuspend rule misses a dongle id"
+grep -q 'DRIVER=="xone-dongle"' "$rule" || fail "autosuspend rule does not rerun on xone bind"
+grep -q 'power/control' "$rule" || fail "autosuspend rule does not set power/control"
 grep -q 'modprobe hid-xpadneo' "$pad" || fail "bluetooth module does not load hid-xpadneo"
 grep -q 'install.sh --release' "$pad" && fail "bluetooth module installs the dongle driver"
 
