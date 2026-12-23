@@ -14,7 +14,7 @@ fail() {
 
 [[ -x "$module" ]] || fail "module is not executable"
 grep -q 'kubernetes-client' "$packages" && fail "workstation packages still install kubernetes-client"
-grep -q 'K3S_VERSION=v1.36.8+k3s1' "${repo}/setup/versions.conf" || fail "version pin missing"
+grep -q 'K3S_VERSION=v1.37.4+k3s1' "${repo}/setup/versions.conf" || fail "version pin missing"
 awk -F= '$1=="bootstrap" && $2=="roost-drake" { found=1 } END { exit !found }' \
     "${repo}/setup/files/k3s/cluster.conf" || fail "bootstrap is not roost-drake"
 bootstrap_count="$(awk -F= '$1=="bootstrap" { c++ } END { print c+0 }' \
