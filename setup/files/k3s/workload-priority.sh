@@ -35,3 +35,8 @@ else
     sudo -n systemctl set-property k3s.slice CPUWeight=100 IOWeight=50
     sudo -n systemctl set-property boinc.slice CPUWeight=10 IOWeight=10
 fi
+
+idle_helper="${WORKSTATION_CI_IDLE_BIN:-/usr/local/sbin/workstation-ci-idle}"
+if [[ -x "$idle_helper" ]]; then
+    "$idle_helper" "$mode" >/dev/null 2>&1 || true
+fi

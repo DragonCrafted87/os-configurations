@@ -1,0 +1,7 @@
+[Unit]
+Description=Label this workstation idle for Forgeledger CI
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/workstation-ci-idle check

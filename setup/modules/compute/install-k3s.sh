@@ -247,6 +247,29 @@ install_htpc_cordon() {
     fi
 }
 
+install_workstation_ci_idle() {
+    local src="${SETUP_DIR}/files/k3s"
+    local bin unit
+    bin="$(syspath /usr/local/sbin/workstation-ci-idle)"
+    as_root mkdir -p "$(dirname "$bin")" "$(syspath /etc/systemd/system)"
+    as_root install -m 0755 "${src}/workstation-ci-idle.sh" "$bin"
+    as_root install -m 0644 "${src}/workstation-ci-idle.service" \
+        "$(syspath /etc/systemd/system/workstation-ci-idle.service)"
+    as_root install -m 0644 "${src}/workstation-ci-idle.timer" \
+        "$(syspath /etc/systemd/system/workstation-ci-idle.timer)"
+    printf 'workstation\n' | write_root_file "$(syspath /etc/rancher/k3s/machine-role)" 644
+    as_root mkdir -p "$(syspath /var/lib/workstation-ci-idle)"
+    if [[ -z "${K3S_SYSROOT:-}" ]]; then
+        as_root chown "${DOTFILES_USER}:${DOTFILES_USER}" /var/lib/workstation-ci-idle
+    fi
+    unit="workstation-ci-idle.timer"
+    if ! systemctl is-enabled --quiet "$unit" 2>/dev/null; then
+        log "enable ${unit}"
+        as_root systemctl enable "$unit"
+    fi
+    as_root systemctl start "$unit"
+}
+
 refresh_kubeconfig() {
     local role="$1" remote tmp dest
     remote="/etc/rancher/k3s/k3s.yaml"
@@ -258,6 +281,10 @@ refresh_kubeconfig() {
         rm -f "$tmp"
         if [[ "$role" == "workstation" && -s "${DOTFILES_HOME}/.kube/config" ]]; then
             warn "left the existing kubeconfig; ${K3S_BOOTSTRAP} did not answer"
+            return 0
+        fi
+        if [[ "$role" == "workstation" && -s "$(syspath /etc/rancher/k3s/workstation.kubeconfig)" ]]; then
+            warn "left the existing workstation kubeconfig; ${K3S_BOOTSTRAP} did not answer"
             return 0
         fi
         if [[ "$role" == "htpc" && -s "$(syspath /etc/rancher/k3s/htpc.kubeconfig)" ]]; then
@@ -272,6 +299,13 @@ refresh_kubeconfig() {
             --server "$tmp" \
             --dest "$dest" \
             --server-url "https://${K3S_REGISTRATION}:6443"
+        dest="$(syspath /etc/rancher/k3s/workstation.kubeconfig)"
+        as_root mkdir -p "$(dirname "$dest")"
+        as_root python3 "${SETUP_DIR}/files/k3s/merge-kubeconfig.py" \
+            --server "$tmp" \
+            --dest "$dest" \
+            --server-url "https://${K3S_REGISTRATION}:6443"
+        as_root chmod 600 "$dest"
     else
         # The htpc file is root mode 0600. The role runs as the account,
         # which cannot create a temp file in /etc/rancher/k3s.
@@ -396,6 +430,9 @@ slice_weights "$role"
 install_priority_helper
 if [[ "$role" == "htpc" ]]; then
     install_htpc_cordon
+fi
+if [[ "$role" == "workstation" ]]; then
+    install_workstation_ci_idle
 fi
 
 if [[ "$node" != "$K3S_BOOTSTRAP" ]]; then

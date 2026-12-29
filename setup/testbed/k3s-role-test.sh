@@ -63,7 +63,7 @@ case "$*" in
     "is-active --quiet k3s-agent")
         [[ -f ${SYSROOT}/active-agent ]]
         ;;
-    "is-enabled --quiet k3s-vip" | "is-enabled --quiet htpc-cordon.timer")
+    "is-enabled --quiet k3s-vip" | "is-enabled --quiet htpc-cordon.timer" | "is-enabled --quiet workstation-ci-idle.timer")
         exit 1
         ;;
     *)
@@ -208,9 +208,30 @@ grep -q 'subrole-gaming=true' "${work}/sys-runewyrm/etc/rancher/k3s/config.yaml"
     || fail "workstation missed the gaming label"
 [[ ! -e "${work}/sys-runewyrm/etc/systemd/system/k3s-vip.service" ]] \
     || fail "agent installed keepalived"
+[[ -x "${work}/sys-runewyrm/usr/local/sbin/workstation-ci-idle" ]] \
+    || fail "workstation missed the CI idle helper"
+[[ -f "${work}/sys-runewyrm/etc/systemd/system/workstation-ci-idle.timer" ]] \
+    || fail "workstation missed the CI idle timer"
+printf '%s\n' "$out" | grep -q 'enable workstation-ci-idle.timer' \
+    || fail "workstation did not enable the CI idle timer"
+[[ -f "${work}/sys-runewyrm/etc/rancher/k3s/workstation.kubeconfig" ]] \
+    || fail "workstation missed the root kubeconfig"
+grep -qx 'workstation' "${work}/sys-runewyrm/etc/rancher/k3s/machine-role" \
+    || fail "workstation missed the machine-role file"
+[[ -x "${work}/sys-roost-drake/usr/local/sbin/workstation-ci-idle" ]] \
+    && fail "server installed the workstation CI idle helper"
 touch "${work}/sys-runewyrm/active-agent"
 : >"${work}/sys-runewyrm.install"
 out="$(run_module runewyrm workstation gaming 2>&1)" || fail "second agent failed: ${out}"
 [[ ! -s "${work}/sys-runewyrm.install" ]] || fail "active agent reinstalled"
+
+mkdir -p "${work}/sys-hearthwyrm"
+: >"${work}/sys-hearthwyrm.log"
+: >"${work}/sys-hearthwyrm.install"
+out="$(run_module hearthwyrm htpc 2>&1)" || fail "htpc join failed: ${out}"
+[[ -e "${work}/sys-hearthwyrm/usr/local/sbin/workstation-ci-idle" ]] \
+    && fail "htpc installed the workstation CI idle helper"
+[[ -x "${work}/sys-hearthwyrm/usr/local/sbin/htpc-cordon" ]] \
+    || fail "htpc missed its cordon helper"
 
 printf '%s\n' "k3s role ok"

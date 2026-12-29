@@ -52,4 +52,26 @@ grep -q 'set-property k3s.slice CPUWeight=100 IOWeight=50' "${work}/idle.log" \
 grep -q 'set-property boinc.slice CPUWeight=10 IOWeight=10' "${work}/idle.log" \
     || fail "idle did not restore the boinc weight"
 
+cat >"${work}/idle-helper" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >>"${IDLELOG}"
+exit 0
+EOF
+chmod 0755 "${work}/idle-helper"
+: >"${work}/idle-helper.log"
+LOG="${work}/active.log" IDLELOG="${work}/idle-helper.log" PATH="${work}:${PATH}" HOME="${work}" \
+    DOTFILES_ROLE_FILE="${work}/role" WORKSTATION_CI_IDLE_BIN="${work}/idle-helper" \
+    "${helper}" active
+grep -qx 'active' "${work}/idle-helper.log" || fail "active did not call workstation-ci-idle"
+: >"${work}/idle-helper.log"
+LOG="${work}/idle.log" IDLELOG="${work}/idle-helper.log" PATH="${work}:${PATH}" HOME="${work}" \
+    DOTFILES_ROLE_FILE="${work}/role" WORKSTATION_CI_IDLE_BIN="${work}/idle-helper" \
+    "${helper}" idle
+grep -qx 'idle' "${work}/idle-helper.log" || fail "idle did not call workstation-ci-idle"
+LOG="${work}/missing.log" PATH="${work}:${PATH}" HOME="${work}" \
+    DOTFILES_ROLE_FILE="${work}/role" WORKSTATION_CI_IDLE_BIN="${work}/missing-helper" \
+    "${helper}" idle
+grep -q 'set-property k3s.slice CPUWeight=100 IOWeight=50' "${work}/missing.log" \
+    || fail "missing helper blocked the idle weight change"
+
 printf '%s\n' "workload priority ok"
