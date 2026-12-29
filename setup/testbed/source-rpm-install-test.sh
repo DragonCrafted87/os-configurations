@@ -175,6 +175,8 @@ assert_dnf_idle
 
 grep -F 'rpm -Uvh --replacefiles' "${repo}/setup/lib/packages.sh" >/dev/null \
     || fail "homelab install does not replace unpackaged files"
+grep -F 'rpm -q "$name"' "${repo}/setup/lib/packages.sh" >/dev/null \
+    || fail "homelab install treats an already installed rpm as a failure"
 grep -F 'dnf download -y --resolve --arch' "${repo}/setup/lib/packages.sh" >/dev/null \
     || fail "homelab install does not limit the download arch"
 grep -F 'install_homelab_rpms' "$hypr" >/dev/null \

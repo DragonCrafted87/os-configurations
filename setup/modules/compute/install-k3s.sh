@@ -351,7 +351,7 @@ install_keepalived() {
         fi
     fi
     priority="$(vip_priority "$node")"
-    vip_pass="$(tr -d '[:space:]' <"$pass")"
+    vip_pass="$(as_root cat "$pass" | tr -d '[:space:]')"
     dest="$(syspath /etc/keepalived/keepalived.conf)"
     {
         printf 'vrrp_instance k3s_api {\n'
