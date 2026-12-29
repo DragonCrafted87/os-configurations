@@ -8,7 +8,13 @@
 
 set -euo pipefail
 
-role_file="${WORKSTATION_CI_ROLE_FILE:-${HOME}/.config/dot-files/role}"
+if [[ -n "${WORKSTATION_CI_ROLE_FILE:-}" ]]; then
+    role_file="$WORKSTATION_CI_ROLE_FILE"
+elif [[ -n "${HOME:-}" ]]; then
+    role_file="${HOME}/.config/dot-files/role"
+else
+    role_file=""
+fi
 machine_role_file="${WORKSTATION_CI_MACHINE_ROLE_FILE:-/etc/rancher/k3s/machine-role}"
 kubeconfig="${WORKSTATION_CI_KUBECONFIG:-/etc/rancher/k3s/workstation.kubeconfig}"
 node="${WORKSTATION_CI_NODE_NAME:-$(hostname -s)}"
@@ -16,6 +22,20 @@ state_dir="${WORKSTATION_CI_STATE_DIR:-/var/lib/workstation-ci-idle}"
 label="homelab.stealthdragonland.net/ci-idle"
 action="${1:-check}"
 boot_wait="${WORKSTATION_CI_BOOT_WAIT:-300}"
+
+# sudo resets PATH to secure_path, which omits /usr/local/bin where
+# install-k3s.sh links kubectl. Call that binary by its install path.
+if [[ -n "${WORKSTATION_CI_KUBECTL:-}" ]]; then
+    kubectl_bin="$WORKSTATION_CI_KUBECTL"
+elif [[ -x /usr/local/bin/kubectl ]]; then
+    kubectl_bin="/usr/local/bin/kubectl"
+else
+    kubectl_bin="$(command -v kubectl || true)"
+fi
+if [[ -z "$kubectl_bin" || ! -x "$kubectl_bin" ]]; then
+    printf 'workstation-ci-idle: kubectl is missing\n' >&2
+    exit 1
+fi
 
 read_role() {
     local file="$1"
@@ -45,9 +65,9 @@ export KUBECONFIG="$kubeconfig"
 
 run_kubectl() {
     if [[ "$(id -u)" -eq 0 ]]; then
-        kubectl "$@"
+        "$kubectl_bin" "$@"
     else
-        sudo -n env KUBECONFIG="$kubeconfig" kubectl "$@"
+        sudo -n env KUBECONFIG="$kubeconfig" "$kubectl_bin" "$@"
     fi
 }
 
