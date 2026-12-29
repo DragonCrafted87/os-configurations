@@ -44,7 +44,18 @@ install_homelab_rpms() {
     fi
     dir="$(mktemp -d)"
     dnf download -y --resolve --arch "$arch" --destdir "$dir" "$@"
-    sudo rpm -Uvh --replacefiles "${dir}/"*.rpm
+    # rpm -Uvh exits 4 when every package is already installed. That is
+    # the finished state of a second role run, not a failed install.
+    if ! sudo rpm -Uvh --replacefiles "${dir}/"*.rpm; then
+        local rpm name
+        for rpm in "${dir}/"*.rpm; do
+            name="$(rpm -qp --qf '%{NAME}' "$rpm")"
+            if ! rpm -q "$name" >/dev/null; then
+                rm -rf "$dir"
+                return 1
+            fi
+        done
+    fi
     rm -rf "$dir"
 }
 
