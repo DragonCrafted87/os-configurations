@@ -33,6 +33,9 @@ if [[ "$1" == "env" ]]; then
     export "$1"
     shift
 fi
+# Match sudo secure_path: /usr/local/bin is absent.
+PATH="/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH
 exec "$@"
 EOF
 chmod 0755 "${work}/bin/kubectl" "${work}/bin/sudo"
@@ -42,6 +45,7 @@ run_helper() {
         HOME="${work}" \
         WORKSTATION_CI_ROLE_FILE="${work}/role" \
         WORKSTATION_CI_KUBECONFIG="${work}/kube" \
+        WORKSTATION_CI_KUBECTL="${work}/bin/kubectl" \
         WORKSTATION_CI_NODE_NAME="runewyrm" \
         WORKSTATION_CI_SESSION="${SESSION}" \
         WORKSTATION_CI_UPTIME="${UPTIME}" \
@@ -90,6 +94,7 @@ if PATH="${work}/bin:${PATH}" HOME="${work}" \
     WORKSTATION_CI_ROLE_FILE="${work}/server-role" \
     WORKSTATION_CI_MACHINE_ROLE_FILE="${work}/missing-role" \
     WORKSTATION_CI_KUBECONFIG="${work}/kube" \
+    WORKSTATION_CI_KUBECTL="${work}/bin/kubectl" \
     WORKSTATION_CI_STATE_DIR="${work}/state" \
     KLOG="${work}/kubectl.log" \
     "$script" idle >/dev/null 2>&1; then
@@ -102,6 +107,7 @@ PATH="${work}/bin:${PATH}" HOME="${work}" \
     WORKSTATION_CI_ROLE_FILE="${work}/missing-user-role" \
     WORKSTATION_CI_MACHINE_ROLE_FILE="${work}/machine-role" \
     WORKSTATION_CI_KUBECONFIG="${work}/kube" \
+    WORKSTATION_CI_KUBECTL="${work}/bin/kubectl" \
     WORKSTATION_CI_NODE_NAME="runewyrm" \
     WORKSTATION_CI_STATE_DIR="${work}/state" \
     KLOG="${work}/kubectl.log" \
@@ -110,5 +116,24 @@ grep -q 'ci-idle=true' "${work}/kubectl.log" \
     || fail "root machine-role did not allow the helper"
 
 grep -Eq 'cordon|drain|delete' "${work}/kubectl.log" && fail "kubectl log has a cordon, drain, or delete"
+
+# systemd starts the helper with no HOME. sudo's PATH also omits
+# /usr/local/bin, so the helper has to call kubectl by absolute path.
+: >"${work}/kubectl.log"
+rm -rf "${work}/state"
+env -u HOME PATH="${work}/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    WORKSTATION_CI_ROLE_FILE="${work}/missing-user-role" \
+    WORKSTATION_CI_MACHINE_ROLE_FILE="${work}/machine-role" \
+    WORKSTATION_CI_KUBECONFIG="${work}/kube" \
+    WORKSTATION_CI_KUBECTL="${work}/bin/kubectl" \
+    WORKSTATION_CI_NODE_NAME="runewyrm" \
+    WORKSTATION_CI_SESSION=0 \
+    WORKSTATION_CI_UPTIME=400 \
+    WORKSTATION_CI_STATE_DIR="${work}/state" \
+    KLOG="${work}/kubectl.log" \
+    "$script" check
+grep -q 'label node runewyrm homelab.stealthdragonland.net/ci-idle=true --overwrite' \
+    "${work}/kubectl.log" \
+    || fail "check with no HOME and a sudo PATH did not mark idle"
 
 printf '%s\n' "workstation ci idle ok"
